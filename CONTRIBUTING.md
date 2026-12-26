@@ -30,7 +30,11 @@ Pull requests that change behaviour without updating both files will not be merg
    Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
    Invoke-ScriptAnalyzer -Path .\script.ps1
    ```
-4. Fix any **Error**-level findings before opening a pull request.
+4. Fix any **Error**-level findings, then run the tests. They need Pester 5 or later; Windows comes with 3.4:
+   ```powershell
+   Install-Module Pester -Force -Scope CurrentUser -MinimumVersion 5.0 -SkipPublisherCheck
+   Invoke-Pester -Path .\tests
+   ```
 5. Update `script.ps1` (version) and `CHANGELOG.md` as described above.
 6. Open a pull request against `main` and fill in the PR template.
 

@@ -8,8 +8,12 @@ on:
 
 jobs:
   lint:
-    name: PSScriptAnalyzer (${{ matrix.label }})
+    name: Lint and test (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
+    # A step's own `shell:` accepts no expressions; GitHub rejects the whole file if it has one.
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     strategy:
       fail-fast: false
       matrix:
@@ -26,41 +30,52 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install PSScriptAnalyzer
-        shell: ${{ matrix.shell }}
         run: |
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
           Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
 
       - name: Lint (all severities — informational)
-        shell: ${{ matrix.shell }}
         run: |
           $results = Invoke-ScriptAnalyzer -Path ./script.ps1 -Recurse
-          if ($results.Count -gt 0) {
+          if (@($results).Count -gt 0) {
             $results | Format-Table -AutoSize
           } else {
             Write-Host "No issues found."
           }
 
       - name: Lint (errors only — fails build)
-        shell: ${{ matrix.shell }}
         run: |
           $errors = Invoke-ScriptAnalyzer -Path ./script.ps1 -Recurse -Severity Error
-          if ($errors.Count -gt 0) {
+          if (@($errors).Count -gt 0) {
             $errors | Format-Table -AutoSize
-            Write-Error "PSScriptAnalyzer found $($errors.Count) error(s). Fix them before merging."
+            Write-Error "PSScriptAnalyzer found $(@($errors).Count) error(s). Fix them before merging."
             exit 1
           }
           Write-Host "PSScriptAnalyzer: no errors found."
 
       - name: Verify script syntax
-        shell: ${{ matrix.shell }}
         run: |
+          $errors = $null
           $null = [System.Management.Automation.Language.Parser]::ParseFile(
             (Resolve-Path ./script.ps1).Path,
             [ref]$null,
-            [ref]$null
+            [ref]$errors
           )
+          if ($errors) {
+            $errors | ForEach-Object { Write-Host "Line $($_.Extent.StartLineNumber): $($_.Message)" }
+            exit 1
+          }
           Write-Host "Syntax check passed."
+
+      - name: Run Pester tests
+        if: runner.os == 'Windows'   # Get-WinEvent does not exist elsewhere
+        run: |
+          Install-Module -Name Pester -Force -Scope CurrentUser -MinimumVersion 5.0 -SkipPublisherCheck
+          $config = New-PesterConfiguration
+          $config.Run.Path = './tests'
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
