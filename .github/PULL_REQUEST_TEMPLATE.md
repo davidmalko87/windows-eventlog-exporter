@@ -17,6 +17,7 @@
 
 - [ ] Tested locally on Windows PowerShell 5.1 and/or PowerShell 7
 - [ ] `Invoke-ScriptAnalyzer -Path .\script.ps1 -Severity Error` returns no errors
+- [ ] `Invoke-Pester -Path .\tests` passes (Pester 5 or later)
 - [ ] Version bumped in the `.NOTES` block of `script.ps1` (if behaviour changed)
 - [ ] `CHANGELOG.md` updated with a new entry (if behaviour changed)
 - [ ] `README.md` updated if parameters, output, or usage changed

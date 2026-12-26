@@ -1,5 +1,13 @@
 # Exported log files
 *.txt
 
-# PowerShell transcripts
-*-transcript.log
+# PowerShell transcripts and other logs
+*.log
+
+# Test run
+testResults.xml
+
+# Secrets
+.env
+.env.*
+!.env.example
